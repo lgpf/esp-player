@@ -1,0 +1,4 @@
+## Dependencias baixadas automaticamente do registro da Espressif no primeiro "idf.py build"
+dependencies:
+  idf: ">=5.3"
+  espressif/esp-sr: "2.0.0"

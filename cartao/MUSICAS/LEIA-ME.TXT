@@ -1,0 +1,3 @@
+Coloque aqui os MP3, em pastas Artista\Album\faixa.mp3 (ou soltos).
+Ate 6 niveis de pasta e 6000 faixas. Arquivos que nao sao .mp3 sao ignorados.
+As tags ID3 (v1, v2.2, v2.3, v2.4) sao lidas para mostrar "Artista - Titulo".

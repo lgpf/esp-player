@@ -1,0 +1,23 @@
+#EXTM3U
+; Radios favoritas do player (vindas dos favoritos do Radio Garden)
+; group-title = categoria na LISTA   geo = latitude,longitude no GLOBO
+;
+; Cada estacao: uma linha #EXTINF (nome) e embaixo o endereco do stream.
+; Linhas "rb:Nome|Cidade" fazem o player procurar o endereco no radio-browser.info
+; na primeira vez e gravar aqui o que achar.
+
+#EXTINF:-1 group-title="Brasil" geo="-22.43,-45.45",Radio Itajuba FM 107.7
+; do player do site radioitajuba.com.br (AzuraCast)
+https://s08.w3bserver.com:9443/listen/radioitajub-3f6d4d/radio.mp3
+
+#EXTINF:-1 group-title="Brasil" geo="-27.60,-48.55",Antena 1 Florianopolis
+; de radios.com.br (Antena 1 92.1 FM Florianopolis)
+https://8298.brasilstream.com.br/stream
+
+#EXTINF:-1 group-title="Brasil" geo="-22.25,-45.70",Radio Educativa Inatel 101.9 FM
+; do site inatel.br/radio
+https://educativainatel.radioca.st/stream
+
+#EXTINF:-1 group-title="Brasil" geo="-8.05,-34.90",Radio Hits Recife 103.1 FM
+; de onlineradiobox.com (Hits Recife 103.1)
+https://hitsrecife.jmvstream.com/stream

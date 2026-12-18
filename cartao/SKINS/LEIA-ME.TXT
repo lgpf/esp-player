@@ -1,0 +1,6 @@
+Coloque aqui skins classicas do Winamp 2 (arquivos .wsz).
+Elas aparecem na lista da letra O (barrinha O A I D V da tela principal).
+Para usar uma ao ligar, ponha o nome do arquivo em SKIN= no CONFIG.TXT.
+
+Skins nao vem com o projeto: sao obras dos seus autores. Ha milhares no
+Winamp Skin Museum (https://skins.webamp.org) - baixe as que quiser.

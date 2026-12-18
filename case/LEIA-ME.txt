@@ -1,0 +1,28 @@
+MODELO DA PLACA ES3C28P (para desenhar o case)
+Fonte das medidas: ES3C28P_Size.pdf do fabricante (lcdwiki, V1.0 2025-06-11)
+
+Arquivos
+  ES3C28P_mockup.stl                    placa inteira (PCB + tela + conectores), para importar no CAD
+  ES3C28P_mockup_com_volume_verso.stl   idem + um bloco com a altura maxima dos componentes do verso (4,7 mm)
+  ES3C28P_pecas.glb                     o mesmo, com cores e pecas separadas (abre no visualizador 3D do Windows)
+  pecas\*.stl                           cada peca separada (furo do MIC, USB-C, microSD, conectores...)
+  mockup_vistas.png                     frente e tras com os nomes
+  mockup_es3c28p.py                     gerador (python3 + trimesh + manifold3d), para ajustar medidas
+
+Eixos (mm), olhando de frente (tela para cima):
+  X 0..50 largura, Y 0..86 comprimento (Y=0 lado do USB-C, Y=86 lado da antena)
+  Z: PCB 0..1,6; tela 1,6..5,9; componentes do verso ate -4,7
+
+Medidas do fabricante
+  PCB 50 x 86 x 1,6, cantos R3,5; furos Ø3,2 a 4 mm das bordas (78 x 42)
+  Modulo da tela 50 x 69,2, comeca 8,22 mm abaixo da borda da antena
+  Area ativa 43,2 x 57,6 (11,12 mm da borda da antena, 3,5 mm da borda direita)
+  Espessura total 10,6 mm (frente 4,3 + PCB 1,6 + verso 4,7)
+  MIC: furo em X=40, Y=82 (frente)
+  USB-C centrado (X=25) na borda Y=0; RESET X=36,57 e BOOT X=13,43, a 3,26 mm da borda do USB
+  Borda X=50: IO21/IO14/IO3/IO2 (Y=67,75), I2C (Y=49,9), ALTO-FALANTE (Y=36,35)
+  Borda X=0: microSD (centro Y=50,97, entra pela borda), UART (Y=35,0); BAT em X=5,18, Y=23,18
+
+Conferido na placa real (dez/2026): bateu com o desenho.
+Estimado (o desenho nao da): altura dos conectores 4 mm, tamanho do USB-C 9 x 7,5 x 3,2,
+botoes 4 x 3, microSD 17 x 15 x 1,9. Confirme com paquimetro antes do desenho final.

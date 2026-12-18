@@ -1,0 +1,144 @@
+; ==========================================================
+;  CONFIG.TXT - ESP-PLAYER (placa ES3C28P)
+;  Fica na raiz do cartao. Texto simples, editavel no PC.
+;  O player tambem grava aqui quando voce muda algo na tela
+;  (volume, EQ, skin, shuffle...), mantendo os comentarios.
+;  Linhas com ; sao comentarios. Sem acentos.
+;  Formato: CHAVE=VALOR, uma por linha, sem nada depois do valor.
+; ==========================================================
+
+[WIFI]
+; Rede de casa para as radios pela internet (so 2,4 GHz).
+; Vazio = sem WiFi (a tela de radio mostra NO WIFI).
+SSID=
+SENHA=
+
+[TELA]
+; Posicao da placa na caixa (imagem e toque giram juntos):
+;   USB_ESQUERDA = USB-C a esquerda, cartao microSD em cima
+;   USB_DIREITA  = USB-C a direita, cartao microSD embaixo
+ROTACAO=USB_ESQUERDA
+
+; Brilho da tela, de 10 a 100.
+BRILHO=100
+; Escurecer a tela sem toque, em segundos. 0 = nunca.
+ESCURECER=0
+
+; Tela de diagnostico ao ligar:
+;   numero = fica N segundos (ex.: 8)
+;   SEMPRE = fica ate tocar em CONTINUAR
+;   NAO    = nao aparece (abre pelo icone de barrinhas no canto da tela principal)
+DIAGNOSTICO=8
+
+; Skin: nome de um arquivo .wsz da pasta /SKINS, ou PADRAO para a interna.
+SKIN=PADRAO
+
+; Visor da tela principal: ESPECTRO, OSCILOSCOPIO ou NADA
+VISUAL=ESPECTRO
+
+; --- Ajustes do painel (so mexa se a tela de diagnostico mostrar problema) ---
+; Vermelho aparece azul (e vice-versa)? troque BGR (0/1).
+BGR=1
+; Cores como negativo de foto? troque INVERTER_CORES (0/1).
+INVERTER_CORES=1
+; Imagem espelhada (letras ao contrario)? troque ESPELHAR_TELA (0/1).
+ESPELHAR_TELA=0
+; Toque do lado oposto ao dedo? troque TOQUE_INV_X ou TOQUE_INV_Y (0/1).
+TOQUE_INV_X=0
+TOQUE_INV_Y=0
+
+[TOQUE]
+; Calibracao do toque: toque na letra A (barrinha O A I D V da tela principal),
+; depois nos 5 alvos amarelos, do jeito que voce toca no dia a dia. O player mede
+; o desvio do seu dedo e grava a linha TOQUE_CAL abaixo sozinho.
+; Para voltar ao normal, apague a linha TOQUE_CAL.
+; Toque fora de um botao "gruda" no botao mais proximo ate N pixels (so botoes).
+; 0 = desliga. Aumente se errar muito; diminua se pegar o botao vizinho.
+TOQUE_TOLERANCIA=12
+; Lupa: se o toque cair entre dois ou mais botoes pequenos (a menos de N pixels),
+; abre uma lente 3x; o segundo toque, dentro da lente, escolhe. Tocar fora fecha.
+; Depois de escolher, arrastar (volume, posicao) segue o dedo normalmente.
+;   0 ou NAO = desligada: as letras O A I D V abrem um menu de botoes grandes
+;   1 a 20   = ligada (5 e um bom valor): as letras voltam a ser botoes separados
+LUPA=0
+
+[SOM]
+; Volume do player (0 a 100) e balanco (-100 esquerda, 0 centro, 100 direita).
+VOLUME=72
+BALANCO=0
+; Volume do amplificador (master do codec), 0 a 100. Se o som estiver baixo
+; mesmo com VOLUME alto, suba este.
+MASTER=85
+
+; Equalizador: 1 = ligado, 0 = desligado.
+EQ_LIGADO=1
+; Preamp e as 10 bandas em dB, de -12 a +12.
+; Bandas: 70, 180, 320, 600, 1K, 3K, 6K, 12K, 14K, 16K Hz
+PREAMP=0
+EQ=0,0,0,0,0,0,0,0,0,0
+
+; Nivelar o volume entre musicas e radios (automatico, ouvindo o som).
+;   0 = desligado (volume original de cada CD, como na epoca)
+;   1 = ligado: sobe as faixas baixas (ate +12 dB) e segura as altas (ate -6 dB),
+;       com um limitador suave para nao distorcer
+NIVELAR_VOLUME=0
+
+[REPRODUCAO]
+; O que fazer ao ligar:
+;   CONTINUAR = volta na musica e posicao em que parou (cartao novo: nao toca nada)
+;   TUDO      = toca o cartao inteiro desde o inicio
+AO_LIGAR=CONTINUAR
+; Pasta das musicas (varios niveis: artista/album/faixa). So MP3.
+; E o topo da navegacao por pastas.
+PASTA_MUSICAS=/MUSICAS
+; 1 = ligado, 0 = desligado.
+SHUFFLE=0
+REPEAT=0
+
+[RADIO]
+; Lista de estacoes favoritas (formato .m3u, veja /RADIOS).
+LISTA=/RADIOS/radios.m3u
+; Buscar estacoes no radio-browser.info ("Mais ouvidas" e nomes "rb:").
+; 1 = sim, 0 = so a lista acima.
+BUSCA_ONLINE=1
+
+[BOTAO]
+; Botao fisico no IO21:
+;   toque curto = PLAYPAUSE (play/pause) ou PROXIMA (proxima musica)
+;   toque longo (1 s) = dormir; toque com ele dormindo = acordar
+BOTAO_TOQUE_CURTO=PLAYPAUSE
+; O conector IO21/IO14/IO3/IO2 nao tem GND. Ligue o botao entre IO21 e IO14:
+; o IO14 fica em nivel baixo e faz o papel de terra (tambem durante o sono).
+; Se ligar o botao num GND de verdade, use BOTAO_TERRA=GND.
+BOTAO_TERRA=IO14
+
+[VOZ]
+; Comandos de voz (em ingles). 1 = ligado, 0 = desligado.
+VOZ=1
+; Palavra para chamar:
+;   HIESP    = "Hi E-S-P" (fale "rai i-es-pi"; a mais confiavel)
+;   ALEXA    = "Alexa"
+;   JARVIS   = "Jarvis"
+;   COMPUTER = "Computer"
+;   WINAMP   = "Winamp"     (NAO recomendado: pesado demais com musica tocando)
+;   HIWINAMP = "Hi Winamp"  (NAO recomendado: idem)
+VOZ_PALAVRA=HIESP
+; Depois da palavra a musica abaixa, aparece "WINAMP OUVINDO..." e ele espera
+; o comando por 6 segundos. Comandos (os da mesma linha fazem a mesma coisa):
+;   play  / play music              stop  / stop music
+;   pause / pause music             next  / next song
+;   previous / previous song / go back
+;   volume up / volume increase     volume down / volume decrease
+;   master up / master increase     master down / master decrease
+;   repeat / repeat mode            shuffle / shuffle mode
+;   mute / sound off                unmute / sound on
+;   screen off / display off / power off   (so apaga a tela; o som continua)
+;   screen on / display on / power on / wake up
+;   equalizer one ... equalizer seven  (ou preset one ... preset seven): presets do EQ
+;   (prefira "equalizer": "preset" as vezes e confundido com "pause")
+; Ganho do microfone em dB, 0 a 60 (ate 42 no codec, acima disso por software).
+; No log serial, a linha "mic: E ..." deve ficar entre -30 e -15 dB quando voce fala.
+VOZ_GANHO=48
+; Diagnostico: grava N segundos (12 s depois de ligar) do que o microfone ouve
+; em VOZ_MIC.WAV e VOZ_AFE.WAV na raiz do cartao. 0 = nao grava.
+VOZ_GRAVAR=0
