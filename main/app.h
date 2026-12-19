@@ -153,6 +153,8 @@ void button_init(void);
 int  button_poll(void);              // 0 nada, 1 curto, 2 longo
 void go_sleep(void);
 int64_t now_ms(void);
+void audio_troca(void);
+extern volatile uint32_t som_engasgos, som_pior_ms;   // diagnostico da saida de audio
 extern char hwinfo[4][48];
 
 // ---------- interface ----------

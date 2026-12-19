@@ -9,7 +9,7 @@
 #include "esp_heap_caps.h"
 #include "skin.h"
 
-#define VERSAO "0.9 BETA"
+#define VERSAO "0.9.2 BETA"
 
 // ======================= skins internas =======================
 typedef struct {
@@ -1592,6 +1592,14 @@ void ui_frame(void)
     if (b == 2) { player_stop_wait(); config_flush(); go_sleep(); }
     if (!dimmed && cfg.escurecer > 0 && now_ms() - last_touch > cfg.escurecer * 1000LL) { dimmed = true; lcd_backlight(8); }
     if (screen == SC_DIAG && now_ms() > diag_until) { screen = SC_MAIN; }
+
+    // so redesenha quando precisa: com o dedo na tela 25 quadros/s; parado, menos (sobra CPU para o som e a voz)
+    static int64_t prox; static int scr0 = -1;
+    int64_t t = now_ms();
+    int iv = (t - last_touch < 2000 || T.down || L.on || screen == SC_CAL || screen != scr0) ? 0 :
+             dimmed ? 240 : screen == SC_MAIN ? 80 : 120;
+    if (t < prox && iv) { config_tick(); voice_tick(); return; }
+    prox = t + iv; scr0 = screen;
 
     nR = 0;
     rect(0, 0, W, H, BLACK);

@@ -295,7 +295,10 @@ static void cpu_task(void *arg)
             int pct = (int)((uint64_t)(a[i].ulRunTimeCounter - was) * 100 / dt);   // % de um nucleo
             if (pct >= 2 && o < 220) o += snprintf(line + o, sizeof line - o, " %s=%d%%", a[i].pcTaskName, pct);
         }
-        ESP_LOGI(TAG, "cpu:%s", line);
+        static uint32_t eng0;
+        uint32_t eng = som_engasgos;
+        ESP_LOGI(TAG, "cpu:%s | som: %u engasgos em 10 s (pior %u ms)", line, (unsigned)(eng - eng0), (unsigned)som_pior_ms);
+        eng0 = eng; som_pior_ms = 0;
         ptot = tot;
     guarda:
         np = n; for (int i = 0; i < n; i++) { prev[i].h = a[i].xHandle; prev[i].t = a[i].ulRunTimeCounter; }

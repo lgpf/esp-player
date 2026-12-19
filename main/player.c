@@ -12,6 +12,8 @@
 #include "esp_heap_caps.h"
 #include "esp_random.h"
 #include "freertos/task.h"
+#include "freertos/semphr.h"
+#include "freertos/idf_additions.h"
 #define MINIMP3_IMPLEMENTATION
 #define MINIMP3_ONLY_MP3
 #include "minimp3.h"
@@ -511,6 +513,51 @@ void vis_clear(void) { memset(barsf, 0, sizeof barsf); memset((void *)P.bars, 0,
 // ======================= decodificador =======================
 #define INBUF 16384
 static uint8_t *inb;
+
+// ---- leitura antecipada: uma tarefa le o cartao para um anel de 256 KB na PSRAM (uns 8 s de musica).
+// Assim, se o cartao demorar (gravando o CONFIG, lendo etiquetas, trocando skin), o MP3 segue tocando.
+#define RB (256 * 1024)
+#define RCHUNK (16 * 1024)
+static uint8_t *rbuf;
+static volatile uint32_t r_head, r_tail;     // contadores corridos: head = escrito, tail = consumido
+static FILE *r_file; static volatile bool r_eof;
+static SemaphoreHandle_t r_mtx;
+static void reader_task(void *arg)
+{
+    for (;;) {
+        bool fez = false;
+        xSemaphoreTake(r_mtx, portMAX_DELAY);
+        uint32_t livre = RB - (r_head - r_tail);
+        if (r_file && !r_eof && livre >= RCHUNK) {
+            uint32_t pos = r_head % RB, n = RCHUNK;
+            if (pos + n > RB) n = RB - pos;
+            int r = fread(rbuf + pos, 1, n, r_file);
+            if (r > 0) { __sync_synchronize(); r_head += r; } else r_eof = true;
+            fez = true;
+        }
+        xSemaphoreGive(r_mtx);
+        if (!fez) vTaskDelay(pdMS_TO_TICKS(10));
+    }
+}
+static void rd_set(FILE *f, long off)        // troca de arquivo ou busca: esvazia o anel
+{
+    xSemaphoreTake(r_mtx, portMAX_DELAY);
+    r_file = f; r_eof = false; r_head = r_tail = 0;
+    if (f && off >= 0) fseek(f, off, SEEK_SET);
+    xSemaphoreGive(r_mtx);
+}
+static int rd_get(uint8_t *d, int n)          // -1 = fim do arquivo; 0 = ainda chegando
+{
+    uint32_t h = r_head, t = r_tail, av = h - t;
+    if (!av) return r_eof && r_head == r_tail ? -1 : 0;
+    __sync_synchronize();
+    if (n > (int)av) n = av;
+    uint32_t pos = t % RB, a = n; if (pos + a > RB) a = RB - pos;
+    memcpy(d, rbuf + pos, a); if ((uint32_t)n > a) memcpy(d + a, rbuf, n - a);
+    r_tail = t + n;
+    return n;
+}
+static void fecha(FILE **f) { if (*f) { if (rbuf) rd_set(NULL, -1); fclose(*f); *f = NULL; } }
 static int16_t pcm[MINIMP3_MAX_SAMPLES_PER_FRAME];
 static int16_t outb[1152 * 2];
 
@@ -617,7 +664,7 @@ static void tag_task(void *arg)
                     tracks[i].tagged = true;
                 }
             }
-            vTaskDelay(1);
+            vTaskDelay(pdMS_TO_TICKS(P.state == ST_PLAY ? 40 : 1));   // tocando: le as etiquetas sem pressa
         }
         i++;
     }
@@ -709,20 +756,20 @@ static void decoder_task(void *arg)
     uint64_t samples = 0;
     for (;;) {
         if (radio_active) {                          // radio: o arquivo fica fechado, o radio usa a saida
-            if (f) { fclose(f); f = NULL; }
+            fecha(&f);
             decoder_idle = true;
             if (!radio_step()) vTaskDelay(pdMS_TO_TICKS(10));
             continue;
         }
         if (want_stop) {
             want_stop = false;
-            if (f) { fclose(f); f = NULL; }
+            fecha(&f);
             P.state = ST_STOP; P.pos = 0; vis_clear();
         }
         int req = P.cmd_play;
         if (req >= 0) {
             P.cmd_play = -1;
-            if (f) { fclose(f); f = NULL; }
+            fecha(&f);
             decoder_idle = false;
             P.cur = req; P.loading = true;
             f = fopen(tracks[req].path, "rb");
@@ -733,6 +780,8 @@ static void decoder_task(void *arg)
             audio_start = id3_skip(f, t, sizeof t);
             if (t[0] && !tracks[req].tagged) { char *n = adup(t); if (n) tracks[req].title = n; }
             tracks[req].tagged = true;
+            if (rbuf) rd_set(f, audio_start);
+            audio_troca();                              // pausa da troca de faixa nao conta como engasgo
             mp3dec_init(&dec);
             fill = 0; samples = 0; P.pos = 0; P.kbps = 0;
             memset(zs, 0, sizeof zs);
@@ -757,17 +806,24 @@ static void decoder_task(void *arg)
             long off = audio_start + (long)(s * bytes_per_sec);
             if (off > fsize - 1024) off = fsize - 1024;
             if (off < audio_start) off = audio_start;
-            fseek(f, off, SEEK_SET); fill = 0;
+            if (rbuf) rd_set(f, off); else fseek(f, off, SEEK_SET);
+            fill = 0; audio_troca();
             mp3dec_init(&dec);
             samples = (uint64_t)s * rate; P.pos = s;
         }
         // enche o buffer
         if (fill < INBUF / 2) {
-            int r = fread(inb + fill, 1, INBUF - fill, f);
-            if (r > 0) fill += r;
+            if (rbuf) {
+                int r = rd_get(inb + fill, INBUF - fill);
+                if (r > 0) fill += r;
+                else if (r == 0 && fill < 4096) { vTaskDelay(pdMS_TO_TICKS(5)); continue; }   // esperando o cartao
+            } else {
+                int r = fread(inb + fill, 1, INBUF - fill, f);
+                if (r > 0) fill += r;
+            }
         }
         if (fill == 0) {                               // fim da faixa
-            fclose(f); f = NULL;
+            fecha(&f);
             int i = pick(1);
             if (i < 0) { P.state = ST_STOP; P.pos = 0; msg("FIM DA PLAYLIST", 2.5); vis_clear(); decoder_idle = true; }
             else P.cmd_play = i;
@@ -811,6 +867,13 @@ static void decoder_task(void *arg)
 
 void player_start(void)
 {
+    rbuf = heap_caps_malloc(RB, MALLOC_CAP_SPIRAM);
+    r_mtx = xSemaphoreCreateMutex();
+    if (rbuf && xTaskCreatePinnedToCore(reader_task, "leitor", 4 * 1024, NULL, 9, NULL, 1) != pdPASS &&
+        xTaskCreatePinnedToCoreWithCaps(reader_task, "leitor", 4 * 1024, NULL, 9, NULL, 1, MALLOC_CAP_SPIRAM) != pdPASS) {
+        heap_caps_free(rbuf); rbuf = NULL;           // sem a tarefa: le direto, como antes
+    }
+    ESP_LOGI("player", "leitura antecipada: %s", rbuf ? "256 KB na PSRAM" : "DESLIGADA (sem memoria)");
     xTaskCreatePinnedToCore(decoder_task, "mp3", 24 * 1024, NULL, 10, NULL, 1);
     xTaskCreatePinnedToCore(tag_task, "tags", 6 * 1024, NULL, 2, NULL, 0);
 }

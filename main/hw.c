@@ -240,6 +240,11 @@ static SemaphoreHandle_t aud_lock;
 static esp_codec_dev_handle_t codec;
 static int cur_rate, cur_ch;
 
+// contador de engasgos: o DMA da saida avisa quando todos os blocos ja tocaram e nada novo chegou
+static volatile uint32_t tx_vazio;
+static bool tx_seco(i2s_chan_handle_t h, i2s_event_data_t *e, void *u) { tx_vazio++; return false; }
+volatile uint32_t som_engasgos, som_pior_ms;
+
 bool audio_init(void)
 {
     i2c_init();
@@ -255,6 +260,8 @@ bool audio_init(void)
     };
     ESP_ERROR_CHECK(i2s_channel_init_std_mode(i2s_tx, &sc));
     ESP_ERROR_CHECK(i2s_channel_init_std_mode(i2s_rx, &sc));
+    i2s_event_callbacks_t cb = { .on_send_q_ovf = tx_seco };   // a saida ficou sem dados (engasgo)
+    i2s_channel_register_event_callback(i2s_tx, &cb, NULL);
     aud_lock = xSemaphoreCreateMutex();
 
     audio_codec_i2s_cfg_t ic = { .port = I2S_NUM_0, .tx_handle = i2s_tx, .rx_handle = i2s_rx };
@@ -290,10 +297,24 @@ int audio_set_format(int rate, int ch)
     return r;
 }
 
+static int64_t fim;
+void audio_troca(void) { fim = 0; }          // troca de faixa/busca: a pausa e esperada
 void audio_write(const int16_t *buf, int frames)
 {
+    static uint32_t visto;
+    uint32_t v = tx_vazio; int64_t t = now_ms();
+    if (v != visto) {
+        int gap = fim ? (int)(t - fim) : 0;
+        if (fim && gap < 1500) {                 // tocando sem pausa e a saida secou: engasgo de verdade
+            som_engasgos++;
+            if (gap > som_pior_ms) som_pior_ms = gap;
+            static int64_t ult; if (t - ult > 1000) { ult = t; ESP_LOGW(TAG, "som: engasgo (%d ms sem dados para a saida)", gap); }
+        }
+        visto = v;
+    }
     if (!codec || esp_codec_dev_write(codec, (void *)buf, frames * 4) != ESP_CODEC_DEV_OK)
         vTaskDelay(pdMS_TO_TICKS(frames * 1000 / (cur_rate ? cur_rate : 44100) + 1));   // sem codec: mantem o ritmo
+    fim = now_ms(); visto = tx_vazio;
 }
 
 // volume "master" do codec (0-100), separado do volume do player
